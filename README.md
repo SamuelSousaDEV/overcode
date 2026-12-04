@@ -53,6 +53,19 @@ A Overcode é um time de devs, então o site se comporta como um **ambiente de d
    - por fim puxa a âncora pra mostrar que dá pra redimensionar.
 5. Depois é a sua vez: **arraste as âncoras** da caixa ou **os números** do painel (ou use as setas). O botão `↺ redefinir` volta ao original.
 
+### "O seu não cabe em template."
+
+<img src="docs/interlude.jpg" alt="Transição: a frase O seu não cabe em template estoura o frame" width="100%" />
+
+Logo depois do hero, a tela fica presa e mostra **"Template cabe em qualquer negócio."** dentro de um frame com âncoras. Conforme você rola, entra **"O seu não cabe em template."**, que cresce até **estourar o frame**:
+
+- ecos da frase em contorno azul ficam recuando atrás dela, como um rastro;
+- o frame vira tracejado e aparece o aviso `⚠ o conteúdo é maior que o container`;
+- o contador embaixo vai de `CONTAINER 073%` a `188%`, com `overflow: visible`;
+- no fim, entra o botão pra iniciar o projeto.
+
+A frase e o arquivo do frame ficam em `app/page.tsx`, nas props do `<Interlude>` (`small`, `big`, `hl`, `cta`).
+
 ### Navegação
 
 <img src="docs/navbar.jpg" alt="Navbar em notch com o mega-menu aberto" width="100%" />
@@ -71,23 +84,22 @@ A Overcode é um time de devs, então o site se comporta como um **ambiente de d
 | Seção | Arquivo | O que acontece |
 |---|---|---|
 | Hero | `components/Hero.tsx` | Editor ao vivo com as props do título que você pode arrastar |
-| Transição | `components/Interlude.tsx` | A frase cabe num frame com âncoras e, rolando, **estoura o frame**: ecos em contorno azul ficam recuando atrás dela, o frame vira tracejado com um aviso de overflow e o contador vai de `073%` a `188%` |
+| Transição | `components/Interlude.tsx` | "O seu não cabe em template." estoura o frame (detalhes [acima](#o-seu-não-cabe-em-template)) |
 | Manifesto | `components/Manifesto.tsx` | Um `diff` entre "site de template" e "site da Overcode", amarrado ao scroll |
-| Serviços | `components/Services.tsx` | A seção fica presa na tela e cada frente "roda" no terminal com o dono dela |
-| Projetos | `components/Projects.tsx` · `Marquee.tsx` | Fileira que corre sozinha (hover segura, arrastar acelera) e `git log` com filtro e preview que segue o mouse |
+| Serviços | `components/Services.tsx` | "Um time. Cinco frentes.": a seção fica presa na tela e cada frente roda no terminal (`overcode run web`, `sys`…) com o dono dela; o terminal rola junto até a última linha |
+| Projetos | `components/Projects.tsx` · `Marquee.tsx` | Fileira de cartões que corre sozinha (hover segura, arrastar acelera) e `git log --oneline` com filtro e preview do print que segue o mouse |
 | Números | `components/Stats.tsx` | Contadores tirados dos dados reais e um `// TODO` que se risca sozinho |
 | Equipe | `components/Team.tsx` | Fotos P&B que ganham cor e alças de seleção no hover |
 | Contato | `components/Contact.tsx` | Briefing em 4 passos que **abre o WhatsApp com tudo escrito**, sem backend |
-| Rodapé | `components/Footer.tsx` · `AsciiMark.tsx` | Título que embaralha, o símbolo em caracteres reagindo ao mouse e o wordmark em 3D |
+| Rodapé | `components/Footer.tsx` · `AsciiMark.tsx` | "Seu próximo deploy começa com um oi.", o símbolo em caracteres reagindo ao mouse, colunas de links, o wordmark gigante em 3D e a barra `deploy pendente: o seu` |
 
 <table>
 <tr>
-<td width="50%"><img src="docs/interlude.jpg" alt="Transição que estoura o frame" /></td>
-<td width="50%"><img src="docs/servicos.jpg" alt="Serviços no terminal" /></td>
+<td width="50%"><img src="docs/servicos.jpg" alt="Serviços rodando no terminal" /></td>
+<td width="50%"><img src="docs/projetos.jpg" alt="Projetos em git log com o preview do print" /></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/projetos.jpg" alt="Projetos em git log" /></td>
-<td width="50%"><img src="docs/footer.jpg" alt="Rodapé" /></td>
+<td colspan="2"><img src="docs/footer.jpg" alt="Rodapé com o wordmark em 3D" /></td>
 </tr>
 </table>
 
@@ -108,6 +120,8 @@ Depois de 60 s parado, entra um **protetor de tela** com o logo quicando.
 <img src="docs/mobile.jpg" alt="Versão de celular" width="260" align="right" />
 
 - O menu do notch vira uma lista grande de seções, com os contatos embaixo.
+- O hero mantém o editor: a caixa do título e o painel de props ficam um embaixo do outro.
+- No briefing, cada tópico abre com as opções logo abaixo, fecha quando você responde e já passa pro próximo.
 - Hover não existe no toque, então as fotos ganham cor quando entram na tela e a fileira de projetos aceita arrastar pro lado.
 - O cursor personalizado só aparece em mouse.
 - `prefers-reduced-motion` desliga o loader, o Lenis e as animações de scroll.
