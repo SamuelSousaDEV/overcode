@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import StatusBar from "@/components/StatusBar";
 import CommandPalette from "@/components/CommandPalette";
 import Inspect from "@/components/Inspect";
+import { Cursor, Frame, ScrollRail, Screensaver } from "@/components/Chrome";
 
 export default function Home() {
   return (
@@ -30,8 +31,12 @@ export default function Home() {
       </main>
       <Footer />
       <StatusBar />
+      <Frame />
+      <ScrollRail />
       <CommandPalette />
       <Inspect />
+      <Screensaver />
+      <Cursor />
     </>
   );
 }

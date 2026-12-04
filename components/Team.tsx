@@ -64,6 +64,13 @@ export default function Team() {
                   </span>
                 )}
                 <span className="tm-idx mono">0{i + 1}</span>
+                <i className="hdl hdl--tl" aria-hidden />
+                <i className="hdl hdl--tr" aria-hidden />
+                <i className="hdl hdl--bl" aria-hidden />
+                <i className="hdl hdl--br" aria-hidden />
+                <span className="tm-dims mono" aria-hidden>
+                  img.{m.id} · 4:5
+                </span>
               </div>
               <p className="tm-handle mono">@{m.handle}</p>
               <h3 className="tm-name display">{m.name}</h3>

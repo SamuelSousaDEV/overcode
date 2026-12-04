@@ -5,8 +5,9 @@ export const site = {
   url: "https://overcode.vercel.app",
   city: "Parnaíba · PI",
   coords: "2.9055°S · 41.7734°W",
-  // TODO: trocar pelo WhatsApp do Samuel (só números, com 55 + DDD). Ex.: 5586999999999
-  whatsapp: "5586900000000",
+  // WhatsApp do Samuel (só números: 55 + DDD + número)
+  whatsapp: "5586981902741",
+  whatsappLabel: "+55 86 98190-2741",
   email: "samusousadev@zohomail.com",
 };
 

@@ -35,7 +35,7 @@ export default function Manifesto() {
           const { desktop } = c.conditions as { desktop: boolean };
           const tl = gsap.timeline({
             scrollTrigger: desktop
-              ? { trigger: ".mf-stage", start: "top top+=56", end: "+=160%", scrub: 0.6, pin: true }
+              ? { trigger: ".mf-stage", start: "top top+=64", end: "+=160%", scrub: 0.6, pin: true }
               : { trigger: ".mf-diff", start: "top 75%", end: "bottom 45%", scrub: 0.6 },
           });
           tl.from(".mf-statement .w", { opacity: 0.12, stagger: 0.08, duration: 0.4 }, 0);

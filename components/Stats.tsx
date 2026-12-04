@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { projects, services, team } from "@/lib/data";
+import { Notch } from "./SectionHead";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -45,12 +46,19 @@ export default function Stats() {
           scrollTrigger: { trigger: ".st-line", start: "top 90%", end: "top 55%", scrub: true },
         }
       );
+      const td = gsap.timeline({
+        scrollTrigger: { trigger: ".st-todo", start: "top 85%", end: "top 50%", scrub: true },
+      });
+      td.fromTo(".st-todo-text", { "--strike": "0%" }, { "--strike": "100%", ease: "none" })
+        .to(".st-todo-line", { opacity: 0.45, duration: 0.2 })
+        .fromTo(".st-todo-done", { clipPath: "inset(0 100% 0 0)" }, { clipPath: "inset(0 0% 0 0)", ease: "none" });
     }, root);
     return () => ctx.revert();
   }, []);
 
   return (
     <section className="section section--accent stats" ref={root} aria-label="Números da Overcode" data-inspect="section.stats">
+      <Notch n="--" file="stats.json" />
       <div className="wrap">
         <div className="st-top mono">
           <span>$ cat stats.json</span>
@@ -76,6 +84,12 @@ export default function Stats() {
             </span>
           ))}
         </p>
+        <div className="st-todo mono" aria-label="Tarefa: refazer o site da empresa. Resolvido.">
+          <p className="st-todo-line">
+            <span className="st-todo-text">{"// TODO: refazer o site da empresa"}</span>
+          </p>
+          <p className="st-todo-done">✓ resolvido em produção · commit {"a7f3c2e"}</p>
+        </div>
       </div>
     </section>
   );

@@ -1,119 +1,257 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Logo } from "./Logo";
-import { sections, site, team, waLink } from "@/lib/data";
+import { useEffect, useRef, useState } from "react";
+import { Mark } from "./Logo";
+import { projects, sections, services, site, waLink } from "@/lib/data";
 import { useActiveSection } from "@/lib/useActiveSection";
 import { scrollToId } from "./SmoothScroll";
+import Scramble from "./Scramble";
 
-const tabs = sections.filter((s) => s.id !== "manifesto");
+const LEFT = [
+  { id: "servicos", label: "Serviços" },
+  { id: "projetos", label: "Projetos" },
+];
+const RIGHT = [
+  { id: "equipe", label: "Equipe" },
+  { id: "contato", label: "Contato" },
+];
+
+// Seções claras: a "notch" da navbar inverte de cor sobre elas
+const LIGHT = ["manifesto", "projetos"];
+
+function useClock() {
+  const [t, setT] = useState("--:--:--");
+  useEffect(() => {
+    const fmt = new Intl.DateTimeFormat("pt-BR", {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      timeZone: "America/Fortaleza",
+    });
+    const tick = () => setT(fmt.format(new Date()));
+    tick();
+    const id = window.setInterval(tick, 1000);
+    return () => clearInterval(id);
+  }, []);
+  return t;
+}
 
 export default function Nav() {
   const active = useActiveSection();
+  const file = sections.find((s) => s.id === active)?.file ?? "inicio.tsx";
   const [open, setOpen] = useState(false);
+  const [onLight, setOnLight] = useState(false);
+  const clock = useClock();
+  const headerRef = useRef<HTMLElement>(null);
+
+  // Descobre qual seção está atrás da navbar
+  useEffect(() => {
+    const check = () => {
+      let light = false;
+      for (const id of LIGHT) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= 40 && r.bottom >= 40) light = true;
+      }
+      setOnLight(light);
+    };
+    check();
+    window.addEventListener("scroll", check, { passive: true });
+    return () => window.removeEventListener("scroll", check);
+  }, []);
 
   useEffect(() => {
-    document.documentElement.classList.toggle("menu-open", open);
-    if (open) window.__lenis?.stop();
-    else window.__lenis?.start();
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onDoc = (e: MouseEvent) => {
+      if (open && headerRef.current && !headerRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onDoc);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onDoc);
+    };
   }, [open]);
 
   const go = (id: string) => {
     setOpen(false);
-    window.setTimeout(() => scrollToId(id), open ? 250 : 0);
+    scrollToId(id);
   };
 
-  return (
-    <>
-      <header className="nav">
-        <a
-          href="#inicio"
-          className="nav-brand"
-          aria-label="Overcode, voltar ao início"
-          onClick={(e) => {
-            e.preventDefault();
-            go("inicio");
-          }}
-        >
-          <Logo />
-        </a>
+  const link = (l: { id: string; label: string }) => (
+    <li key={l.id}>
+      <a
+        href={`#${l.id}`}
+        className={active === l.id ? "is-active" : ""}
+        onClick={(e) => {
+          e.preventDefault();
+          go(l.id);
+        }}
+      >
+        <Scramble text={l.label} />
+      </a>
+    </li>
+  );
 
-        <nav className="nav-tabs mono" aria-label="Seções">
-          {tabs.map((s) => (
+  return (
+    <header ref={headerRef} className={`nb ${open ? "is-open" : ""} ${onLight && !open ? "on-light" : ""}`}>
+      <div className="nb-crumb mono" aria-hidden>
+        <span>overcode</span>
+        <span className="nb-sep">/</span>
+        <span>src</span>
+        <span className="nb-sep">/</span>
+        <b>{file}</b>
+        <span className="nb-live">● ao vivo</span>
+      </div>
+
+      <nav className="nb-notch" aria-label="Navegação principal">
+        <i className="nb-corner nb-corner--l" aria-hidden />
+        <div className="nb-center">
+          <div className="nb-bar">
+            <ul className="nb-links nb-links--l">{LEFT.map(link)}</ul>
             <a
-              key={s.id}
-              href={`#${s.id}`}
-              className={`nav-tab ${active === s.id || (s.id === "inicio" && active === "manifesto") ? "is-active" : ""}`}
+              href="#inicio"
+              className="nb-logo"
+              aria-label="Overcode, voltar ao início"
               onClick={(e) => {
                 e.preventDefault();
-                go(s.id);
+                go("inicio");
               }}
             >
-              <span className={`nav-dot nav-dot--${s.file.split(".")[1]}`} />
-              {s.file}
+              <Mark size={22} />
+              <span>overcode</span>
             </a>
-          ))}
-        </nav>
+            <ul className="nb-links nb-links--r">{RIGHT.map(link)}</ul>
+            <button
+              className="nb-grid"
+              aria-expanded={open}
+              aria-controls="nb-panel"
+              aria-label={open ? "Fechar menu" : "Abrir menu"}
+              onClick={() => setOpen((v) => !v)}
+            >
+              <span className="nb-dots" aria-hidden>
+                {Array.from({ length: 9 }, (_, i) => (
+                  <i key={i} />
+                ))}
+              </span>
+            </button>
+          </div>
 
-        <div className="nav-actions">
-          <button
-            className="nav-k mono"
-            onClick={() => window.dispatchEvent(new Event("overcode:palette"))}
-            aria-label="Abrir a paleta de comandos"
-          >
-            ⌘K
-          </button>
-          <a
-            href="#contato"
-            className="btn btn--accent nav-cta"
-            onClick={(e) => {
-              e.preventDefault();
-              go("contato");
-            }}
-          >
-            iniciar projeto <span aria-hidden>→</span>
-          </a>
-          <button
-            className="nav-burger mono"
-            aria-expanded={open}
-            aria-controls="mobile-menu"
-            onClick={() => setOpen((v) => !v)}
-          >
-            {open ? "fechar" : "menu"}
-          </button>
+          <div id="nb-panel" className="nb-panel" aria-hidden={!open}>
+            <div className="nb-panel-inner">
+              <div className="nb-panel-head mono">
+                <span>
+                  <span className="accent">contato.sh</span> · iniciar projeto
+                </span>
+                <span>Parnaíba · {clock}</span>
+              </div>
+              <ol className="nb-mlinks">
+                {[{ id: "inicio", label: "Início" }, ...LEFT, ...RIGHT].map((l, i) => (
+                  <li key={l.id}>
+                    <a
+                      href={`#${l.id}`}
+                      tabIndex={open ? 0 : -1}
+                      onClick={(e) => {
+                        e.preventDefault();
+                        go(l.id);
+                      }}
+                    >
+                      <span className="mono">0{i + 1}</span>
+                      {l.label}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+              <div className="nb-cols">
+                <div>
+                  <p className="nb-h mono">serviços</p>
+                  {services.map((s) => (
+                    <a
+                      key={s.code}
+                      href="#servicos"
+                      tabIndex={open ? 0 : -1}
+                      className="nb-row"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        go("servicos");
+                      }}
+                    >
+                      <span className="mono nb-code">{s.code.toUpperCase()}</span>
+                      {s.title}
+                    </a>
+                  ))}
+                </div>
+                <div>
+                  <p className="nb-h mono">projetos no ar</p>
+                  {projects.slice(0, 4).map((p) => (
+                    <a key={p.slug} href={p.href} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
+                      <span>{p.name}</span>
+                      <span className="mono nb-meta">{p.kind}</span>
+                    </a>
+                  ))}
+                  <a
+                    href="#projetos"
+                    tabIndex={open ? 0 : -1}
+                    className="nb-more mono"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      go("projetos");
+                    }}
+                  >
+                    ver os {projects.length} projetos →
+                  </a>
+                </div>
+                <div>
+                  <p className="nb-h mono">fale com a gente</p>
+                  <a
+                    href="#contato"
+                    tabIndex={open ? 0 : -1}
+                    className="nb-row nb-row--split"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      go("contato");
+                    }}
+                  >
+                    <span>Montar um briefing</span>
+                    <span className="mono nb-meta">4 passos</span>
+                  </a>
+                  <a href={waLink("Olá, Overcode! Vim pelo site.")} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
+                    <span>WhatsApp</span>
+                    <span className="mono nb-meta">{site.whatsappLabel}</span>
+                  </a>
+                  <a href={`mailto:${site.email}`} tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
+                    <span>E-mail</span>
+                    <span className="mono nb-meta">{site.email}</span>
+                  </a>
+                  <p className="nb-tip mono">
+                    <kbd>Ctrl</kbd> <kbd>K</kbd> abre a paleta de comandos
+                  </p>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </header>
+        <i className="nb-corner nb-corner--r" aria-hidden />
+      </nav>
 
-      <div id="mobile-menu" className={`mmenu ${open ? "is-open" : ""}`} aria-hidden={!open}>
-        <ol className="mmenu-list">
-          {tabs.map((s, i) => (
-            <li key={s.id} style={{ transitionDelay: open ? `${80 + i * 45}ms` : "0ms" }}>
-              <a
-                href={`#${s.id}`}
-                tabIndex={open ? 0 : -1}
-                onClick={(e) => {
-                  e.preventDefault();
-                  go(s.id);
-                }}
-              >
-                <span className="mono mmenu-n">0{i + 1}</span>
-                {s.label}
-              </a>
-            </li>
-          ))}
-        </ol>
-        <div className="mmenu-foot mono">
-          <a href={waLink()} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1}>
-            whatsapp ↗
-          </a>
-          <a href={`mailto:${site.email}`} tabIndex={open ? 0 : -1}>
-            {site.email}
-          </a>
-          <span className="muted">
-            {team.length} devs · {site.city}
+      <div className="nb-side">
+        <i className="nb-side-corner" aria-hidden />
+        <a
+          href="#contato"
+          className="nb-cta"
+          onClick={(e) => {
+            e.preventDefault();
+            go("contato");
+          }}
+        >
+          <span className="nb-cta-dot" aria-hidden />
+          <span className="roll" data-alt="bora codar">
+            <span>Iniciar projeto</span>
           </span>
-        </div>
+          <span aria-hidden>↗</span>
+        </a>
       </div>
-    </>
+    </header>
   );
 }

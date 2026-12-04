@@ -55,6 +55,12 @@ export default function CommandPalette() {
       },
       {
         group: "ações",
+        label: "Abrir o protetor de tela",
+        hint: "sleep()",
+        run: () => window.dispatchEvent(new Event("overcode:screensaver")),
+      },
+      {
+        group: "ações",
         label: "Rever a abertura",
         hint: "loader",
         run: () => {

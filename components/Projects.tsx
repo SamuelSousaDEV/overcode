@@ -5,6 +5,7 @@ import gsap from "gsap";
 import { fakeHash, memberById, projects, type Project, type ProjectKind } from "@/lib/data";
 import SectionHead from "./SectionHead";
 import Avatar from "./Avatar";
+import Marquee from "./Marquee";
 
 const FILTERS: { id: "todos" | ProjectKind; label: string }[] = [
   { id: "todos", label: "todos" },
@@ -91,6 +92,9 @@ export default function Projects() {
           </p>
         </div>
 
+      </div>
+      <Marquee />
+      <div className="wrap">
         <div className="pj-filters mono" role="tablist" aria-label="Filtrar projetos">
           <span className="muted">$ git log --oneline --</span>
           {FILTERS.map((f) => (

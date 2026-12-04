@@ -24,7 +24,7 @@ export default function Services() {
         setPinned(true);
         ScrollTrigger.create({
           trigger: ".sv-stage",
-          start: "top top+=56",
+          start: "top top+=64",
           end: `+=${N * 70}%`,
           pin: true,
           scrub: true,
