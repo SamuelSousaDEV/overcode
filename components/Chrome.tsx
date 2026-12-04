@@ -8,20 +8,33 @@ export function Frame() {
   return <div className="frame" aria-hidden />;
 }
 
-// Trilho de scroll na borda direita: mostra o progresso e dá pra arrastar
+// Trilho de scroll (igual ao do Outframe): aba presa na borda direita da moldura,
+// com cantos côncavos, trilho escuro e um polegar branco. Aparece depois que você começa a rolar.
 export function ScrollRail() {
-  const thumb = useRef<HTMLSpanElement>(null);
+  const root = useRef<HTMLDivElement>(null);
   const track = useRef<HTMLDivElement>(null);
-  const dragging = useRef(false);
+  const thumb = useRef<HTMLDivElement>(null);
+  const dragging = useRef<{ y: number; start: number } | null>(null);
 
   useEffect(() => {
     const update = () => {
       const max = document.documentElement.scrollHeight - innerHeight;
       const p = Math.min(1, Math.max(0, scrollY / Math.max(1, max)));
-      if (thumb.current && track.current) {
-        const room = track.current.clientHeight - thumb.current.offsetHeight - 16;
-        thumb.current.style.transform = `translateY(${8 + p * room}px)`;
+      const t = track.current,
+        th = thumb.current,
+        r = root.current;
+      if (!t || !th || !r) return;
+      const room = t.clientHeight - th.offsetHeight;
+      th.style.translate = `0 ${(p * room).toFixed(2)}px`;
+      r.classList.toggle("is-on", scrollY > 80);
+      // sobre a seção azul, o trilho fica escuro pra não sumir
+      const stats = document.querySelector(".stats");
+      let onAccent = false;
+      if (stats) {
+        const b = stats.getBoundingClientRect();
+        onAccent = b.top < innerHeight / 2 && b.bottom > innerHeight / 2;
       }
+      r.classList.toggle("on-accent", onAccent);
     };
     update();
     addEventListener("scroll", update, { passive: true });
@@ -32,92 +45,122 @@ export function ScrollRail() {
     };
   }, []);
 
-  const toScroll = (clientY: number, smooth: boolean) => {
-    const r = track.current!.getBoundingClientRect();
-    const p = Math.min(1, Math.max(0, (clientY - r.top) / r.height));
-    const y = p * (document.documentElement.scrollHeight - innerHeight);
-    if (window.__lenis) window.__lenis.scrollTo(y, { immediate: !smooth });
-    else scrollTo({ top: y, behavior: smooth ? "smooth" : "auto" });
+  const maxScroll = () => document.documentElement.scrollHeight - innerHeight;
+  const go = (y: number, immediate: boolean) => {
+    const v = Math.min(maxScroll(), Math.max(0, y));
+    if (window.__lenis) window.__lenis.scrollTo(v, { immediate });
+    else scrollTo({ top: v, behavior: immediate ? "auto" : "smooth" });
   };
 
   return (
     <div
-      ref={track}
+      ref={root}
       className="rail"
       aria-hidden
       onPointerDown={(e) => {
-        dragging.current = true;
+        const t = track.current!.getBoundingClientRect();
+        const th = thumb.current!.getBoundingClientRect();
         (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-        toScroll(e.clientY, true);
+        if (e.clientY >= th.top && e.clientY <= th.bottom) {
+          // arrastar o polegar
+          dragging.current = { y: e.clientY, start: scrollY };
+        } else {
+          // clicar no trilho pula pra aquela altura
+          const p = (e.clientY - t.top - th.height / 2) / (t.height - th.height);
+          go(p * maxScroll(), false);
+          dragging.current = { y: e.clientY, start: p * maxScroll() };
+        }
       }}
-      onPointerMove={(e) => dragging.current && toScroll(e.clientY, false)}
-      onPointerUp={() => (dragging.current = false)}
-      onPointerCancel={() => (dragging.current = false)}
+      onPointerMove={(e) => {
+        const d = dragging.current;
+        if (!d) return;
+        const t = track.current!.clientHeight - thumb.current!.offsetHeight;
+        go(d.start + ((e.clientY - d.y) / t) * maxScroll(), true);
+      }}
+      onPointerUp={() => (dragging.current = null)}
+      onPointerCancel={() => (dragging.current = null)}
     >
-      <span ref={thumb} className="rail-thumb" />
+      <div className="rail-tab">
+        <svg className="rail-corner rail-corner--top" viewBox="0 0 10 10">
+          <path d="M10,10 L10,0 A10,10 0 0,1 0,10 Z" />
+        </svg>
+        <div className="rail-body">
+          <div ref={track} className="rail-track">
+            <div ref={thumb} className="rail-thumb" />
+          </div>
+        </div>
+        <svg className="rail-corner rail-corner--bottom" viewBox="0 0 10 10">
+          <path d="M10,0 L10,10 A10,10 0 0,0 0,0 Z" />
+        </svg>
+      </div>
     </div>
   );
 }
 
-// Cursor em mira, com a posição em linha/coluna (só em mouse)
+// Cursor igual ao do portfólio (tema blueprint): quadradinho com mira.
+// Em links e botões vira um quadrado maior na cor de destaque; ao clicar e segurar, encolhe e dispara um pulso.
 export function Cursor() {
   const el = useRef<HTMLDivElement>(null);
-  const tag = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     document.documentElement.classList.add("has-cursor");
+    const c = el.current!;
     let x = -100,
       y = -100,
       cx = x,
       cy = y,
-      raf = 0;
+      raf = 0,
+      shown = false;
     const move = (e: PointerEvent) => {
       x = e.clientX;
       y = e.clientY;
+      if (!shown) {
+        cx = x;
+        cy = y;
+        shown = true;
+      }
+      c.classList.remove("is-hidden");
       const t = e.target as HTMLElement;
-      const hot = !!t.closest("a, button, [role=slider], .pj-link, .cl-opt, .rail, .ld-anchor");
-      el.current?.classList.toggle("is-hot", hot);
-      if (tag.current)
-        tag.current.textContent = `Ln ${String(Math.round(y + scrollY)).padStart(4, "0")} · Col ${String(Math.round(x)).padStart(4, "0")}`;
+      c.classList.toggle(
+        "is-link",
+        !!t.closest("a, button, [role=slider], .pj-link, .cl-opt, .rail, .ld-anchor, .mq-card, label, select")
+      );
+      c.classList.toggle("is-text", !!t.closest("input, textarea"));
     };
-    const down = () => el.current?.classList.add("is-down");
-    const up = () => el.current?.classList.remove("is-down");
-    const leave = () => el.current?.classList.add("is-gone");
-    const enter = () => el.current?.classList.remove("is-gone");
+    const down = () => {
+      c.classList.add("is-down");
+      const ping = document.createElement("span");
+      ping.className = "cur-ping";
+      c.appendChild(ping);
+      window.setTimeout(() => ping.remove(), 600);
+    };
+    const up = () => c.classList.remove("is-down");
+    const leave = () => c.classList.add("is-hidden");
     const loop = () => {
-      cx += (x - cx) * 0.35;
-      cy += (y - cy) * 0.35;
-      if (el.current) el.current.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+      cx += (x - cx) * 0.4;
+      cy += (y - cy) * 0.4;
+      c.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
       raf = requestAnimationFrame(loop);
     };
     loop();
     addEventListener("pointermove", move, { passive: true });
     addEventListener("pointerdown", down);
     addEventListener("pointerup", up);
-    document.addEventListener("pointerleave", leave);
-    document.addEventListener("pointerenter", enter);
+    document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       cancelAnimationFrame(raf);
       removeEventListener("pointermove", move);
       removeEventListener("pointerdown", down);
       removeEventListener("pointerup", up);
-      document.removeEventListener("pointerleave", leave);
-      document.removeEventListener("pointerenter", enter);
+      document.documentElement.removeEventListener("pointerleave", leave);
       document.documentElement.classList.remove("has-cursor");
     };
   }, []);
 
   return (
-    <div ref={el} className="cur" aria-hidden>
-      <span className="cur-box">
-        <i />
-        <i />
-        <i />
-        <i />
-      </span>
-      <span className="cur-x" />
-      <span ref={tag} className="cur-tag mono" />
+    <div ref={el} className="cur is-hidden" aria-hidden>
+      <span className="cur-sq" />
     </div>
   );
 }

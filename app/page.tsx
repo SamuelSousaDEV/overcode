@@ -12,6 +12,7 @@ import Footer from "@/components/Footer";
 import StatusBar from "@/components/StatusBar";
 import CommandPalette from "@/components/CommandPalette";
 import Inspect from "@/components/Inspect";
+import Interlude from "@/components/Interlude";
 import { Cursor, Frame, ScrollRail, Screensaver } from "@/components/Chrome";
 
 export default function Home() {
@@ -22,11 +23,27 @@ export default function Home() {
       <Nav />
       <main>
         <Hero />
+        <Interlude
+          id="intro-1"
+          n="→"
+          file="limite.tsx"
+          small="Template cabe em qualquer negócio."
+          big={["O seu não cabe", "em template."]}
+          cta="iniciar projeto"
+        />
         <Manifesto />
         <Services />
         <Projects />
         <Stats />
         <Team />
+        <Interlude
+          id="intro-2"
+          n="→"
+          file="build.log"
+          small="Seu concorrente já está no ar."
+          big={["E o seu projeto,", "ainda em build?"]}
+          cta="começar agora"
+        />
         <Contact />
       </main>
       <Footer />

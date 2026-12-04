@@ -206,10 +206,10 @@ export const projects: Project[] = [
     name: "Ápice",
     kind: "sistema",
     desc: "Plataforma de estudos para a prova do ENARE, com trilhas, revisão e simulados.",
-    stack: ["TypeScript"],
+    stack: ["TypeScript", "Supabase"],
     author: "samuel",
-    status: "demo",
-    href: "https://samuelsousadev.com.br/projects/apice",
+    status: "código aberto",
+    href: "https://github.com/SamuelSousaDEV/Apice-public",
     image: "/projects/apice.jpg",
   },
   {

@@ -17,7 +17,7 @@ const RIGHT = [
 ];
 
 // Seções claras: a "notch" da navbar inverte de cor sobre elas
-const LIGHT = ["manifesto", "projetos"];
+const LIGHT = ["manifesto", "projetos", "intro-1", "intro-2"];
 
 function useClock() {
   const [t, setT] = useState("--:--:--");
@@ -43,6 +43,18 @@ export default function Nav() {
   const [onLight, setOnLight] = useState(false);
   const clock = useClock();
   const headerRef = useRef<HTMLElement>(null);
+  const closeT = useRef<number | undefined>(undefined);
+  const canHover = () => matchMedia("(hover: hover) and (pointer: fine)").matches;
+  const hoverOpen = () => {
+    if (!canHover()) return;
+    window.clearTimeout(closeT.current);
+    setOpen(true);
+  };
+  const hoverClose = () => {
+    if (!canHover()) return;
+    window.clearTimeout(closeT.current);
+    closeT.current = window.setTimeout(() => setOpen(false), 220);
+  };
 
   // Descobre qual seção está atrás da navbar
   useEffect(() => {
@@ -95,7 +107,7 @@ export default function Nav() {
   );
 
   return (
-    <header ref={headerRef} className={`nb ${open ? "is-open" : ""} ${onLight && !open ? "on-light" : ""}`}>
+    <header ref={headerRef} className={`nb ${open ? "is-open" : ""} ${onLight ? "on-light" : ""}`}>
       <div className="nb-crumb mono" aria-hidden>
         <span>overcode</span>
         <span className="nb-sep">/</span>
@@ -105,9 +117,9 @@ export default function Nav() {
         <span className="nb-live">● ao vivo</span>
       </div>
 
-      <nav className="nb-notch" aria-label="Navegação principal">
+      <nav className="nb-notch" aria-label="Navegação principal" onPointerLeave={hoverClose} onPointerEnter={() => window.clearTimeout(closeT.current)}>
         <i className="nb-corner nb-corner--l" aria-hidden />
-        <div className="nb-center">
+        <div className="nb-center" onPointerEnter={hoverOpen}>
           <div className="nb-bar">
             <ul className="nb-links nb-links--l">{LEFT.map(link)}</ul>
             <a
@@ -132,7 +144,7 @@ export default function Nav() {
             >
               <span className="nb-dots" aria-hidden>
                 {Array.from({ length: 9 }, (_, i) => (
-                  <i key={i} />
+                  <i key={i} className={`d${i}`} />
                 ))}
               </span>
             </button>
@@ -178,7 +190,7 @@ export default function Nav() {
                       }}
                     >
                       <span className="mono nb-code">{s.code.toUpperCase()}</span>
-                      {s.title}
+                      <Scramble text={s.title} />
                     </a>
                   ))}
                 </div>
@@ -186,7 +198,7 @@ export default function Nav() {
                   <p className="nb-h mono">projetos no ar</p>
                   {projects.slice(0, 4).map((p) => (
                     <a key={p.slug} href={p.href} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
-                      <span>{p.name}</span>
+                      <Scramble text={p.name} />
                       <span className="mono nb-meta">{p.kind}</span>
                     </a>
                   ))}
@@ -213,15 +225,15 @@ export default function Nav() {
                       go("contato");
                     }}
                   >
-                    <span>Montar um briefing</span>
+                    <Scramble text="Montar um briefing" />
                     <span className="mono nb-meta">4 passos</span>
                   </a>
                   <a href={waLink("Olá, Overcode! Vim pelo site.")} target="_blank" rel="noreferrer" tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
-                    <span>WhatsApp</span>
+                    <Scramble text="WhatsApp" />
                     <span className="mono nb-meta">{site.whatsappLabel}</span>
                   </a>
                   <a href={`mailto:${site.email}`} tabIndex={open ? 0 : -1} className="nb-row nb-row--split">
-                    <span>E-mail</span>
+                    <Scramble text="E-mail" />
                     <span className="mono nb-meta">{site.email}</span>
                   </a>
                   <p className="nb-tip mono">

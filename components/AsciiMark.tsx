@@ -68,7 +68,7 @@ export default function AsciiMark() {
           c.ch = GLYPHS[(Math.random() * GLYPHS.length) | 0];
         const pulse = reduce ? 0 : (Math.sin(time / 900 + c.t) + 1) / 2;
         const a = 0.35 + pulse * 0.25 + near * 0.6;
-        ctx.fillStyle = near > 0.15 ? `rgba(255,255,255,${a})` : `rgba(122,104,255,${a})`;
+        ctx.fillStyle = near > 0.15 ? `rgba(255,255,255,${a})` : `rgba(77,123,255,${a})`;
         const ox = near * (c.x - mx) * 0.12;
         const oy = near * (c.y - my) * 0.12;
         ctx.fillText(c.ch, c.x + ox, c.y + oy);
