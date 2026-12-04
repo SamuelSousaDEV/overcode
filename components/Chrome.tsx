@@ -98,49 +98,121 @@ export function ScrollRail() {
 }
 
 // Cursor igual ao do portfólio (tema blueprint): quadradinho com mira.
-// Em links e botões vira um quadrado maior na cor de destaque; ao clicar e segurar, encolhe e dispara um pulso.
+// Sobre algo clicável pequeno, uma moldura de seleção "encaixa" no elemento, com âncoras nos cantos
+// e uma etiqueta do que o clique faz (estilo a dica de link do VS Code).
+// Em blocos grandes, o cursor vira um quadrado azul. Ao clicar e segurar, encolhe e solta um pulso.
+const SNAP_SEL =
+  "a, button, [role=slider], .sel-a, .ld-anchor, [data-snap]";
+
+function snapLabel(el: HTMLElement) {
+  if (el.dataset.snap) return el.dataset.snap;
+  if (el.matches("[role=slider]")) return "↔ arraste";
+  if (el.matches(".sel-a")) return "↘ redimensionar";
+  if (el.tagName === "A") {
+    const href = el.getAttribute("href") || "";
+    if (href.startsWith("mailto:")) return "e-mail ↗";
+    if (href.includes("wa.me")) return "whatsapp ↗";
+    if (href.startsWith("#") || href.startsWith("/")) return "ir →";
+    return "abrir ↗";
+  }
+  return "executar ↵";
+}
+
 export function Cursor() {
   const el = useRef<HTMLDivElement>(null);
+  const snap = useRef<HTMLDivElement>(null);
+  const tag = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!matchMedia("(hover: hover) and (pointer: fine)").matches) return;
     document.documentElement.classList.add("has-cursor");
     const c = el.current!;
+    const sn = snap.current!;
     let x = -100,
       y = -100,
       cx = x,
       cy = y,
       raf = 0,
       shown = false;
+    let target: HTMLElement | null = null;
+    const box = { x: 0, y: 0, w: 0, h: 0, o: 0 };
+
     const move = (e: PointerEvent) => {
       x = e.clientX;
       y = e.clientY;
       if (!shown) {
         cx = x;
         cy = y;
+        box.x = x;
+        box.y = y;
         shown = true;
       }
       c.classList.remove("is-hidden");
       const t = e.target as HTMLElement;
-      c.classList.toggle(
-        "is-link",
-        !!t.closest("a, button, [role=slider], .pj-link, .cl-opt, .rail, .ld-anchor, .mq-card, label, select")
-      );
+      const hit = t.closest<HTMLElement>(SNAP_SEL);
+      let next: HTMLElement | null = null;
+      let big = false;
+      if (hit && !hit.closest(".cp, .ld-skip")) {
+        const r = hit.getBoundingClientRect();
+        // só "encaixa" em coisas pequenas; blocos grandes ganham o quadrado azul
+        if (r.width < 520 && r.height < 120) next = hit;
+        else big = true;
+      }
+      if (next !== target) {
+        target = next;
+        if (target && tag.current) tag.current.textContent = snapLabel(target);
+      }
+      c.classList.toggle("is-snap", !!target);
+      c.classList.toggle("is-link", big);
       c.classList.toggle("is-text", !!t.closest("input, textarea"));
     };
     const down = () => {
       c.classList.add("is-down");
+      sn.classList.add("is-down");
       const ping = document.createElement("span");
       ping.className = "cur-ping";
       c.appendChild(ping);
       window.setTimeout(() => ping.remove(), 600);
     };
-    const up = () => c.classList.remove("is-down");
-    const leave = () => c.classList.add("is-hidden");
+    const up = () => {
+      c.classList.remove("is-down");
+      sn.classList.remove("is-down");
+    };
+    const leave = () => {
+      c.classList.add("is-hidden");
+      target = null;
+    };
     const loop = () => {
       cx += (x - cx) * 0.4;
       cy += (y - cy) * 0.4;
       c.style.transform = `translate3d(${cx}px, ${cy}px, 0)`;
+      // a moldura persegue o elemento (ou recolhe no cursor quando não há alvo)
+      let tx = cx,
+        ty = cy,
+        tw = 0,
+        th = 0,
+        to = 0;
+      if (target && target.isConnected) {
+        const r = target.getBoundingClientRect();
+        const pad = 6;
+        tx = r.left - pad;
+        ty = r.top - pad;
+        tw = r.width + pad * 2;
+        th = r.height + pad * 2;
+        to = 1;
+      } else if (target) {
+        target = null;
+      }
+      const k = 0.28;
+      box.x += (tx - box.x) * k;
+      box.y += (ty - box.y) * k;
+      box.w += (tw - box.w) * k;
+      box.h += (th - box.h) * k;
+      box.o += (to - box.o) * 0.25;
+      sn.style.transform = `translate3d(${box.x}px, ${box.y}px, 0)`;
+      sn.style.width = `${box.w}px`;
+      sn.style.height = `${box.h}px`;
+      sn.style.opacity = box.o.toFixed(3);
       raf = requestAnimationFrame(loop);
     };
     loop();
@@ -159,9 +231,18 @@ export function Cursor() {
   }, []);
 
   return (
-    <div ref={el} className="cur is-hidden" aria-hidden>
-      <span className="cur-sq" />
-    </div>
+    <>
+      <div ref={snap} className="snap" aria-hidden>
+        <i className="snap-a snap-a--tl" />
+        <i className="snap-a snap-a--tr" />
+        <i className="snap-a snap-a--bl" />
+        <i className="snap-a snap-a--br" />
+        <span ref={tag} className="snap-tag mono" />
+      </div>
+      <div ref={el} className="cur is-hidden" aria-hidden>
+        <span className="cur-sq" />
+      </div>
+    </>
   );
 }
 

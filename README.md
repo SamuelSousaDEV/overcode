@@ -60,7 +60,8 @@ A Overcode é um time de devs, então o site se comporta como um **ambiente de d
 - **CTA no canto** com texto que rola no hover.
 - **Trilho de scroll** preso na borda direita da moldura. Dá pra arrastar ou clicar, e ele fica escuro sobre a seção azul. A barra nativa do navegador fica escondida.
 - **Cursor de mira**, igual ao do [portfólio do Samuel](https://samuelsousadev.com.br):
-  - vira um quadrado azul sobre links e botões;
+  - sobre qualquer coisa clicável, uma **moldura de seleção encaixa no elemento**, com âncoras nos cantos e uma etiqueta do que o clique faz (`ir →`, `abrir ↗`, `whatsapp ↗`, `↔ arraste`), como a dica de link do VS Code;
+  - em blocos grandes, vira um quadrado azul;
   - ao clicar e segurar, vira um ponto cheio e solta um pulso.
 
 ### Seções
@@ -129,7 +130,7 @@ npm run dev        # http://localhost:3000
 | `npm run start` | Serve o build de produção |
 | `STATIC_EXPORT=1 npm run build` | Gera um site estático na pasta `out/` |
 
-> A abertura aparece uma vez por aba. Pra ver de novo: <kbd>Ctrl</kbd> + <kbd>K</kbd> → **Rever a abertura**.
+> Recarregar a página (<kbd>F5</kbd>, <kbd>Ctrl</kbd> + <kbd>R</kbd> ou <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd>) volta pro topo e roda a abertura de novo. Também dá pra rever pela paleta: <kbd>Ctrl</kbd> + <kbd>K</kbd> → **Rever a abertura**.
 
 ## ▍ Editar conteúdo
 

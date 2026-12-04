@@ -20,8 +20,17 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { themeColor: "#05060d" };
 
-// Esconde o loader antes do primeiro paint quando ele já rodou nesta sessão
-const bootScript = `try{if(sessionStorage.getItem('oc-booted')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('booted')}catch(e){}`;
+// Roda antes do primeiro paint:
+// - recarregar a página (F5, Ctrl+R ou Ctrl+Shift+R) volta pro topo e reinicia a abertura;
+// - fora isso, se a abertura já rodou nesta aba, o loader fica escondido.
+const bootScript = `try{
+  history.scrollRestoration='manual';
+  var nav=performance.getEntriesByType&&performance.getEntriesByType('navigation')[0];
+  if(nav&&nav.type==='reload'){sessionStorage.removeItem('oc-booted');}
+  if(location.hash){history.replaceState(null,'',location.pathname+location.search);}
+  window.scrollTo(0,0);
+  if(sessionStorage.getItem('oc-booted')==='1'||matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('booted');
+}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

@@ -421,6 +421,7 @@ export default function Hero() {
       <span className="pr">caret</span>={"{"}
       <button
         className="toggle"
+        data-snap="alternar"
         onClick={() => {
           grab();
           setP((v) => ({ ...v, caret: !v.caret }));

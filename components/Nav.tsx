@@ -137,6 +137,7 @@ export default function Nav() {
             <ul className="nb-links nb-links--r">{RIGHT.map(link)}</ul>
             <button
               className="nb-grid"
+              data-snap={open ? "fechar ✕" : "menu ⁘"}
               aria-expanded={open}
               aria-controls="nb-panel"
               aria-label={open ? "Fechar menu" : "Abrir menu"}

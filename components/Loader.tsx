@@ -94,6 +94,9 @@ export default function Loader() {
       return;
     }
     document.documentElement.classList.add("is-loading");
+    // abertura sempre começa do topo da página
+    window.scrollTo(0, 0);
+    window.__lenis?.scrollTo(0, { immediate: true });
 
     const c = { v: 0 };
     const t = gsap.to(c, {

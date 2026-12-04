@@ -3331,3 +3331,60 @@ html.inspecting [data-inspect] {
   translate: -50% 0;
   -webkit-text-fill-color: currentColor;
 }
+
+/* ───────────────── moldura que encaixa nos clicáveis ───────────────── */
+.snap {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 9999;
+  width: 0;
+  height: 0;
+  border: 1px solid var(--accent-hi);
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+}
+.has-cursor .snap {
+  display: block;
+}
+.snap-a {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  outline: 1px solid rgba(255, 255, 255, 0.85);
+}
+.snap-a--tl { left: -4px; top: -4px; }
+.snap-a--tr { right: -4px; top: -4px; }
+.snap-a--bl { left: -4px; bottom: -4px; }
+.snap-a--br { right: -4px; bottom: -4px; }
+.snap-tag {
+  position: absolute;
+  right: -1px;
+  top: calc(100% + 5px);
+  padding: 2px 7px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.snap.is-down {
+  border-width: 2px;
+}
+.snap.is-down .snap-tag {
+  background: #fff;
+  color: var(--accent);
+}
+/* com a moldura ativa, o cursor vira só um pontinho no centro */
+.cur.is-snap .cur-sq {
+  width: 6px;
+  height: 6px;
+  background: #fff;
+}
+.cur.is-snap .cur-sq::before,
+.cur.is-snap .cur-sq::after {
+  opacity: 0;
+}
