@@ -101,7 +101,7 @@ export default function Hero() {
   const [typed, setTyped] = useState(TITLE.length);
   const [inserted, setInserted] = useState(true); // o bloco <Title> já existe no código
   const [hot, setHot] = useState<NumKey | null>(null);
-  const [logs, setLogs] = useState<string[]>(["[dev] pronto em http://overcode.vercel.app"]);
+  const [logs, setLogs] = useState<string[]>(["[dev] pronto em http://overcode-ten.vercel.app"]);
   const [dims, setDims] = useState("W 000 × H 000");
   const [pos, setPos] = useState("X 0000 Y 0000");
   const [userTurn, setUserTurn] = useState(false);

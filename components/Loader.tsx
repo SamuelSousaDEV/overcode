@@ -170,7 +170,7 @@ export default function Loader() {
   return (
     <div ref={root} className={`ld ld--${phase}`} role="status" aria-label="Abrindo o site da Overcode">
       <div className="ld-top mono ld-ui">
-        <span>overcode.vercel.app</span>
+        <span>overcode-ten.vercel.app</span>
         <span>compilando {String(count).padStart(3, "0")}</span>
       </div>
 

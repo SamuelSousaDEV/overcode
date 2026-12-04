@@ -2,7 +2,7 @@
 
 export const site = {
   name: "Overcode",
-  url: "https://overcode.vercel.app",
+  url: "https://overcode-ten.vercel.app",
   city: "Parnaíba · PI",
   coords: "2.9055°S · 41.7734°W",
   // WhatsApp do Samuel (só números: 55 + DDD + número)

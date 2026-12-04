@@ -185,7 +185,7 @@ overcode/
 
 O site está na [Vercel](https://vercel.com), em **[overcode-ten.vercel.app](https://overcode-ten.vercel.app)**. Cada `git push` na `main` publica uma versão nova, sem configuração extra.
 
-> O endereço `overcode.vercel.app` **não é nosso**: é de outro produto. Quando o site ganhar um domínio próprio, troque `site.url` em `lib/data.ts` e o `metadataBase` em `app/layout.tsx`.
+> O endereço `overcode.vercel.app` **não é nosso**: é de outro produto. Quando o site ganhar um domínio próprio, troque `site.url` em `lib/data.ts`, o `metadataBase` em `app/layout.tsx` e o endereço que aparece no loader (`components/Loader.tsx`) e no hero (`components/Hero.tsx`).
 
 ## ▍ Time
 

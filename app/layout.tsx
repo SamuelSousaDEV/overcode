@@ -6,7 +6,7 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  metadataBase: new URL("https://overcode.vercel.app"),
+  metadataBase: new URL("https://overcode-ten.vercel.app"),
   title: "Overcode · Software sob medida, do primeiro commit ao deploy",
   description:
     "Sites, sistemas, apps, agentes de IA e segurança sob medida. Quatro devs de Parnaíba (PI) cuidando do seu projeto do código ao deploy.",
