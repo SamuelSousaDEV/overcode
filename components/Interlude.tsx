@@ -65,12 +65,12 @@ export default function Interlude({ id, n, file, small, big, hl, cta }: Props) {
           scrollTrigger: {
             trigger: root.current!.querySelector(".il-pin"),
             start: "top top+=64",
-            end: "+=200%",
+            end: "+=280%",
             pin: true,
             scrub: 0.7,
             invalidateOnRefresh: true,
             onUpdate: (st) => {
-              const v = Math.round(73 + Math.min(1, st.progress / 0.7) * 115);
+              const v = Math.round(73 + Math.min(1, st.progress / 0.5) * 115);
               setPct(v);
               root.current?.classList.toggle("is-over", v > 100);
             },
@@ -106,6 +106,8 @@ export default function Interlude({ id, n, file, small, big, hl, cta }: Props) {
           { autoAlpha: 1, y: 0, clipPath: "inset(0 0% 0 0)", duration: 0.4, ease: "power3.out" },
           ">-0.15"
         );
+        // segura a tela com o botão na vista por um tempo antes de soltar o pin
+        tl.to({}, { duration: 1.1 });
       });
       return () => ro.disconnect();
     }, root);
