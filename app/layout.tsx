@@ -18,7 +18,7 @@ export const metadata: Metadata = {
   },
 };
 
-export const viewport: Viewport = { themeColor: "#05060d" };
+export const viewport: Viewport = { themeColor: "#000000" };
 
 // Roda antes do primeiro paint:
 // - recarregar a página (F5, Ctrl+R ou Ctrl+Shift+R) volta pro topo e reinicia a abertura;

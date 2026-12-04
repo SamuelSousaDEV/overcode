@@ -19,6 +19,7 @@ export function markReady() {
 
 const AUTO_MS = 3000;
 const INSET = () => (window.innerWidth < 700 ? 6 : 12);
+const TOP = () => (window.innerWidth < 700 ? 24 : 12);
 
 // Abertura: a palavra "overcode" aparece como vetor (pontos e alças),
 // ganha uma moldura de seleção e você arrasta a âncora pra "dar o deploy".
@@ -74,9 +75,9 @@ export default function Loader() {
         el,
         {
           left: i,
-          top: i,
+          top: TOP(),
           width: window.innerWidth - i * 2,
-          height: window.innerHeight - i * 2,
+          height: window.innerHeight - i - TOP(),
           borderRadius: window.innerWidth < 700 ? 14 : 18,
           duration: 0.85,
           ease: "expo.inOut",

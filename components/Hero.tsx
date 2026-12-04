@@ -29,9 +29,10 @@ function clamp(v: number, k: NumKey) {
   return Math.min(max, Math.max(min, Math.round(v / step) * step));
 }
 
-// tamanho em px escala com a largura da tela, com um piso que deixa o estilo inicial pequeno
+// tamanho em px escala com a largura da tela; o piso também é proporcional ao tamanho,
+// senão no celular tudo travava em 40px e arrastar as âncoras não mudava nada
 const fontSizeFor = (size: number) =>
-  `clamp(${Math.min(size, 40)}px, ${(size / 1440) * 100}vw, ${size * 1.12}px)`;
+  `clamp(${Math.max(size * 0.42, Math.min(size, 16)).toFixed(2)}px, ${(size / 1440) * 100}vw, ${size * 1.12}px)`;
 
 function Scrub({
   k,

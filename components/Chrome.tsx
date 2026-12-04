@@ -5,7 +5,12 @@ import { Mark } from "./Logo";
 
 // Moldura do site: o conteúdo roda dentro de uma "tela" com cantos arredondados
 export function Frame() {
-  return <div className="frame" aria-hidden />;
+  return (
+    <>
+      <div className="frame-cap" aria-hidden />
+      <div className="frame" aria-hidden />
+    </>
+  );
 }
 
 // Trilho de scroll (igual ao do Outframe): aba presa na borda direita da moldura,

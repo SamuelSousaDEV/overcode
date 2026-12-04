@@ -291,10 +291,16 @@ body::after {
 }
 
 /* ───────────────── moldura, trilho e cursor ───────────────── */
+:root {
+  --frame-top: var(--inset);
+}
 @media (max-width: 699px) {
   :root {
     --inset: 6px;
     --frame-r: 14px;
+    /* no celular a borda de cima é mais grossa: a tela começa na altura do nome,
+       então nada do conteúdo aparece acima do "overcode" enquanto rola */
+    --frame-top: 24px;
   }
 }
 html {
@@ -305,10 +311,22 @@ html::-webkit-scrollbar {
 }
 .frame {
   position: fixed;
-  inset: var(--inset);
+  inset: var(--frame-top) var(--inset) var(--inset);
   z-index: 80;
   border-radius: var(--frame-r);
   box-shadow: 0 0 0 100vmax #000;
+  pointer-events: none;
+}
+/* faixa preta sólida no topo: o Safari do iPhone pinta a barra de status com a cor dela,
+   em vez de mostrar o conteúdo passando por baixo */
+.frame-cap {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 80;
+  height: var(--frame-top);
+  background: #000;
   pointer-events: none;
 }
 
@@ -322,9 +340,21 @@ html::-webkit-scrollbar {
   height: 360px;
   touch-action: none;
   --rail: var(--accent);
+  /* só a aba visível pega o toque: antes a caixa invisível de 28px roubava
+     os toques na beira direita (e pulava a página) */
+  pointer-events: none;
+}
+.rail.is-on .rail-tab {
+  pointer-events: auto;
 }
 .rail.on-accent {
-  --rail: #05060d;
+  --rail: #f4f5f9;
+}
+.rail.on-accent .rail-track {
+  background: rgba(23, 71, 230, 0.18);
+}
+.rail.on-accent .rail-thumb {
+  background: var(--accent);
 }
 .rail-tab {
   position: absolute;
@@ -1628,6 +1658,22 @@ button:hover > .roll::after {
 .sel-a:hover {
   transform: scale(1.4);
   background: var(--accent);
+}
+/* no toque: âncora maior, área de toque de 40px e sem rolar a página ao arrastar */
+.sel-a {
+  touch-action: none;
+}
+.sel-a::before {
+  content: "";
+  position: absolute;
+  inset: -16px;
+}
+@media (pointer: coarse) {
+  .sel-a {
+    width: 13px;
+    height: 13px;
+    margin: -7px 0 0 -7px;
+  }
 }
 .sel-a--tl { left: 0; top: 0; cursor: nwse-resize; }
 .sel-a--t { left: 50%; top: 0; cursor: ns-resize; }
