@@ -39,6 +39,7 @@ export default function Services() {
   const idx = Math.floor(prog);
   const sub = prog - idx;
   const current = services[pinned ? idx : 0];
+  const finalOn = pinned && idx === N - 1 && sub > 0.85;
 
   // Mantém o bloco ativo visível dentro do terminal
   useEffect(() => {
@@ -47,9 +48,11 @@ export default function Services() {
     const block = inner.querySelector<HTMLElement>(`[data-block="${idx}"]`);
     if (!block) return;
     const parentH = inner.parentElement!.clientHeight;
-    const target = Math.max(0, block.offsetTop + block.offsetHeight - parentH + 24);
+    // na última etapa a linha final entra embaixo do bloco: rola até o fim do terminal
+    const bottom = finalOn ? inner.offsetHeight : block.offsetTop + block.offsetHeight + 24;
+    const target = Math.max(0, bottom - parentH);
     gsap.to(inner, { y: -target, duration: 0.5, ease: "power3.out", overwrite: true });
-  }, [idx, pinned]);
+  }, [idx, pinned, finalOn]);
 
   const linesShown = (i: number, total: number) => {
     if (!pinned) return total;
@@ -148,7 +151,7 @@ export default function Services() {
                   </div>
                 );
               })}
-              {pinned && idx === N - 1 && sub > 0.85 && (
+              {finalOn && (
                 <p className="sv-final">
                   <span className="accent-ink">→</span> 5 módulos no ar. Qual deles o seu negócio precisa?
                 </p>
