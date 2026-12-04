@@ -3314,3 +3314,20 @@ html.inspecting [data-inspect] {
   height: 0;
   opacity: 0;
 }
+
+/* ───────────────── texto que embaralha (sem mudar de largura) ───────────────── */
+/* a letra final fica no lugar, só invisível; o caractere aleatório é desenhado por cima */
+.sc-c {
+  position: relative;
+}
+.sc-c.is-scr {
+  -webkit-text-fill-color: transparent;
+}
+.sc-c.is-scr::after {
+  content: attr(data-s);
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% 0;
+  -webkit-text-fill-color: currentColor;
+}
