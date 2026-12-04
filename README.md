@@ -11,7 +11,9 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-05060d?style=flat-square&logo=typescript&logoColor=3178c6)](https://www.typescriptlang.org)
 [![GSAP](https://img.shields.io/badge/GSAP-ScrollTrigger-05060d?style=flat-square&logo=greensock&logoColor=88ce02)](https://gsap.com)
 [![Lenis](https://img.shields.io/badge/Lenis-smooth%20scroll-05060d?style=flat-square)](https://lenis.darkroom.engineering)
-[![Vercel](https://img.shields.io/badge/deploy-Vercel-1747e6?style=flat-square&logo=vercel&logoColor=white)](https://vercel.com)
+[![Vercel](https://img.shields.io/badge/no%20ar-Vercel-1747e6?style=flat-square&logo=vercel&logoColor=white)](https://overcode-ten.vercel.app)
+
+### [overcode-ten.vercel.app ↗](https://overcode-ten.vercel.app)
 
 [Conceito](#-conceito) · [Experiência](#-a-experiência) · [Rodar local](#-rodar-local) · [Editar conteúdo](#-editar-conteúdo) · [Estrutura](#-estrutura) · [Deploy](#-deploy) · [Time](#-time)
 
@@ -181,9 +183,9 @@ overcode/
 
 ## ▍ Deploy
 
-1. Na [Vercel](https://vercel.com/new), importe este repositório. Não precisa configurar nada.
-2. Em **Settings → Domains**, troque o subdomínio para `overcode.vercel.app` (se estiver livre).
-3. Cada `git push` na `main` publica uma versão nova.
+O site está na [Vercel](https://vercel.com), em **[overcode-ten.vercel.app](https://overcode-ten.vercel.app)**. Cada `git push` na `main` publica uma versão nova, sem configuração extra.
+
+> O endereço `overcode.vercel.app` **não é nosso**: é de outro produto. Quando o site ganhar um domínio próprio, troque `site.url` em `lib/data.ts` e o `metadataBase` em `app/layout.tsx`.
 
 ## ▍ Time
 
