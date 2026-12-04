@@ -779,29 +779,39 @@ html.booted .ld {
 .oc-in .nb-notch {
   translate: -50% 0;
 }
+/* a forma do notch é UMA peça só: um polígono atrás de tudo.
+   antes eram 2 triângulos + 1 retângulo e, durante a expansão (larguras
+   fracionadas), o antialiasing deixava costuras visíveis entre eles. */
+.nb-notch::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--nb-bg);
+  clip-path: polygon(
+    0 0,
+    100% 0,
+    calc(100% - 31px) 52px,
+    calc(100% - 31px) 100%,
+    31px 100%,
+    31px 52px
+  );
+  transition: background-color 0.3s;
+  pointer-events: none;
+}
 .nb-corner {
   position: relative;
   z-index: 1;
   width: 31px;
   height: 52px;
   flex: none;
-  background: var(--nb-bg);
-  transition: background-color 0.3s;
-}
-/* as quinas sobrepõem 1px o centro pra não sobrar costura */
-.nb-corner--l {
-  margin-right: -1px;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
-}
-.nb-corner--r {
-  margin-left: -1px;
-  clip-path: polygon(0 0, 100% 0, 0 100%);
 }
 .nb-center {
+  position: relative;
+  z-index: 1;
   width: 600px;
-  background: var(--nb-bg);
   color: var(--nb-ink);
-  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.3s, color 0.3s;
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1), color 0.3s;
 }
 .nb.is-open .nb-center {
   width: min(920px, calc(100vw - 120px));
