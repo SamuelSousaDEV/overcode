@@ -2962,6 +2962,8 @@ html.is-scrubbing * {
   max-height: 420px;
 }
 .ft-cols {
+  position: relative;
+  z-index: 1;
   display: grid;
   grid-template-columns: 1fr repeat(4, minmax(0, 1fr));
   gap: 28px;
@@ -3015,6 +3017,8 @@ html.is-scrubbing * {
   white-space: nowrap;
   user-select: none;
   text-align: center;
+  /* a caixa da letra gigante sobe por cima das colunas: não pode roubar o mouse dos links */
+  pointer-events: none;
 }
 .ft-word span {
   color: #1747e6;
