@@ -43,8 +43,13 @@ A Overcode é um time de devs, então o site se comporta como um **ambiente de d
 1. A palavra **overcode** é desenhada em vetor, mostrando os pontos e as alças das curvas, extraídos da própria fonte.
 2. Ela ganha uma **moldura de seleção**. Você arrasta a âncora branca "pra dar o deploy", ou espera 3 s.
 3. A moldura cresce até virar a tela do site. A navbar desce, a barra de status sobe e o trilho de scroll entra.
-4. **O hero se constrói sozinho**: o código é digitado no painel e o título nasce "cru", em Times, sem CSS. Aí o `globals.css` carrega, o cursor do **george** ajusta `size`, `weight` e `tracking`, o parágrafo aparece e os botões se desenham.
-5. Depois é a sua vez: **arraste os números** do painel (ou use as setas) e o título é renderizado de novo na hora.
+4. **O hero se constrói sozinho**, como num editor com outra pessoa mexendo ao vivo:
+   - o cursor do **george** desenha a caixa do título, com âncoras e medidas W × H, e o bloco `<Title>` aparece no código;
+   - ele digita o texto no estilo padrão (28 px, peso 400);
+   - depois ajusta `size`, `weight` e `tracking` no painel, um de cada vez, até o texto preencher a caixa;
+   - desenha a caixa do parágrafo e a dos botões;
+   - por fim puxa a âncora pra mostrar que dá pra redimensionar.
+5. Depois é a sua vez: **arraste as âncoras** da caixa ou **os números** do painel (ou use as setas). O botão `↺ redefinir` volta ao original.
 
 ### Navegação
 
@@ -63,7 +68,7 @@ A Overcode é um time de devs, então o site se comporta como um **ambiente de d
 | Seção | Arquivo | O que acontece |
 |---|---|---|
 | Hero | `components/Hero.tsx` | Editor ao vivo com as props do título que você pode arrastar |
-| Transições | `components/Interlude.tsx` | A frase cabe num frame com âncoras e, rolando, **estoura o frame** deixando um rastro de camadas, com o contador `container 073% → 188%` |
+| Transição | `components/Interlude.tsx` | A frase cabe num frame com âncoras e, rolando, **estoura o frame**: ecos em contorno azul ficam recuando atrás dela, o frame vira tracejado com um aviso de overflow e o contador vai de `073%` a `188%` |
 | Manifesto | `components/Manifesto.tsx` | Um `diff` entre "site de template" e "site da Overcode", amarrado ao scroll |
 | Serviços | `components/Services.tsx` | A seção fica presa na tela e cada frente "roda" no terminal com o dono dela |
 | Projetos | `components/Projects.tsx` · `Marquee.tsx` | Fileira que corre sozinha (hover segura, arrastar acelera) e `git log` com filtro e preview que segue o mouse |

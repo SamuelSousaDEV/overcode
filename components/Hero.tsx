@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { site } from "@/lib/data";
 import { scrollToId } from "./SmoothScroll";
@@ -9,12 +9,13 @@ type Props = { size: number; weight: number; tracking: number; caret: boolean };
 type NumKey = "size" | "weight" | "tracking";
 
 const LIMITS: Record<NumKey, { min: number; max: number; step: number; px: number }> = {
-  size: { min: 40, max: 150, step: 1, px: 0.35 },
+  size: { min: 24, max: 150, step: 1, px: 0.35 },
   weight: { min: 300, max: 800, step: 10, px: 2.2 },
   tracking: { min: -8, max: 4, step: 1, px: 0.06 },
 };
 
-const START: Props = { size: 64, weight: 600, tracking: 0, caret: true };
+// estilo "padrão" de uma caixa de texto recém-criada e o estilo final do título
+const START: Props = { size: 28, weight: 400, tracking: 0, caret: true };
 const TARGET: Props = { size: 96, weight: 700, tracking: -4, caret: true };
 
 const T1 = "Software sob medida, do primeiro commit ao ";
@@ -22,23 +23,28 @@ const T2 = "deploy.";
 const TITLE = T1 + T2;
 const SUB =
   "Sites, sistemas, apps, agentes de IA e segurança para empresas que cansaram de template. Quatro devs de Parnaíba cuidando do seu projeto da primeira linha de código até ele estar no ar.";
-const CODE_LINES = 12;
 
 function clamp(v: number, k: NumKey) {
   const { min, max, step } = LIMITS[k];
   return Math.min(max, Math.max(min, Math.round(v / step) * step));
 }
 
+// tamanho em px escala com a largura da tela, com um piso que deixa o estilo inicial pequeno
+const fontSizeFor = (size: number) =>
+  `clamp(${Math.min(size, 40)}px, ${(size / 1440) * 100}vw, ${size * 1.12}px)`;
+
 function Scrub({
   k,
   value,
   onChange,
   onGrab,
+  hot,
 }: {
   k: NumKey;
   value: number;
   onChange: (k: NumKey, v: number) => void;
   onGrab: () => void;
+  hot: boolean;
 }) {
   const start = useRef<{ x: number; v: number } | null>(null);
   const end = () => {
@@ -47,7 +53,7 @@ function Scrub({
   };
   return (
     <span
-      className="scrub"
+      className={`scrub ${hot ? "is-hot" : ""}`}
       data-scrub={k}
       role="slider"
       tabIndex={0}
@@ -87,23 +93,31 @@ function Scrub({
   );
 }
 
+const ANCHORS = ["tl", "t", "tr", "r", "br", "b", "bl", "l"] as const;
+type Anchor = (typeof ANCHORS)[number];
+
 export default function Hero() {
   const [p, setP] = useState<Props>(TARGET);
   const [typed, setTyped] = useState(TITLE.length);
-  const [lines, setLines] = useState(CODE_LINES);
-  const [raw, setRaw] = useState(false);
+  const [inserted, setInserted] = useState(true); // o bloco <Title> já existe no código
+  const [hot, setHot] = useState<NumKey | null>(null);
   const [logs, setLogs] = useState<string[]>(["[dev] pronto em http://overcode.vercel.app"]);
-  const [editing, setEditing] = useState(false);
-  const [dims, setDims] = useState("");
+  const [dims, setDims] = useState("W 000 × H 000");
+  const [pos, setPos] = useState("X 0000 Y 0000");
   const [userTurn, setUserTurn] = useState(false);
   const [ready, setReady] = useState(false);
+  const [intro, setIntro] = useState(false); // durante a abertura a caixa tem o tamanho final reservado
+  const [edited, setEdited] = useState(false);
 
   const root = useRef<HTMLElement>(null);
-  const titleRef = useRef<HTMLHeadingElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const selRef = useRef<HTMLDivElement>(null);
+  const measureRef = useRef<HTMLHeadingElement>(null);
+  const drawRef = useRef<HTMLDivElement>(null);
   const ghost = useRef<HTMLDivElement>(null);
   const tl = useRef<gsap.core.Timeline | null>(null);
   const logTimer = useRef<number | undefined>(undefined);
-  const editTimer = useRef<number | undefined>(undefined);
+  const box = useRef({ w: 0, h: 0 });
 
   const log = useCallback((line: string) => setLogs((l) => [...l.slice(-2), line]), []);
 
@@ -114,19 +128,13 @@ export default function Hero() {
     }, 140);
   }, [log]);
 
-  const flashEdit = useCallback(() => {
-    setEditing(true);
-    window.clearTimeout(editTimer.current);
-    editTimer.current = window.setTimeout(() => setEditing(false), 900);
-  }, []);
-
   const change = useCallback(
     (k: NumKey, v: number) => {
       setP((prev) => (prev[k] === v ? prev : { ...prev, [k]: v }));
-      flashEdit();
+      setEdited(true);
       pushLog();
     },
-    [flashEdit, pushLog]
+    [pushLog]
   );
 
   // O usuário pegou o controle: termina a abertura na hora
@@ -136,22 +144,39 @@ export default function Hero() {
       tl.current = null;
     }
     gsap.to(ghost.current, { autoAlpha: 0, duration: 0.3 });
+    setIntro(false);
+    setHot(null);
     setUserTurn(true);
   }, []);
 
+  // Mede quanto o título vai ocupar com o estilo final (pra caixa já ser desenhada nesse tamanho)
+  const measure = useCallback(() => {
+    const m = measureRef.current;
+    if (!m) return;
+    box.current = { w: m.offsetWidth, h: m.offsetHeight };
+  }, []);
+
+  // Medidas ao vivo da seleção (W × H e X/Y)
   useEffect(() => {
-    const el = titleRef.current;
-    if (!el) return;
+    const el = selRef.current;
+    const host = root.current;
+    if (!el || !host) return;
     const ro = new ResizeObserver(() => {
       const r = el.getBoundingClientRect();
-      setDims(`${Math.round(r.width)} × ${Math.round(r.height)}`);
+      const h = host.getBoundingClientRect();
+      setDims(`W ${String(Math.round(r.width)).padStart(3, "0")} × H ${String(Math.round(r.height)).padStart(3, "0")}`);
+      setPos(`X ${String(Math.round(r.left - h.left)).padStart(4, "0")} Y ${String(Math.round(r.top - h.top)).padStart(4, "0")}`);
     });
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
 
-  // Abertura: o código é digitado, o título nasce "cru" (sem CSS),
-  // o CSS carrega e o cursor do George ajusta as props.
+  useLayoutEffect(() => {
+    measure();
+    document.fonts?.ready.then(measure);
+  }, [measure]);
+
+  // ───────── abertura ─────────
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     if (reduce) {
@@ -159,129 +184,208 @@ export default function Hero() {
       setReady(true);
       return;
     }
-    // estado inicial antes da abertura
     setP(START);
     setTyped(0);
-    setLines(0);
-    setRaw(true);
+    setInserted(false);
+    setIntro(true);
 
     const run = () => {
       const host = root.current;
       const g = ghost.current;
-      if (!host || !g) return;
+      const wrap = wrapRef.current;
+      const sel = selRef.current;
+      const draw = drawRef.current;
+      if (!host || !g || !wrap || !sel || !draw) return;
+      measure();
       setReady(true);
-      const st = { lines: 0, typed: 0, ...START };
-      const t = gsap.timeline({ delay: 0.35, onComplete: () => setUserTurn(true) });
+
+      const hb = () => host.getBoundingClientRect();
+      const at = (el: Element, fx: number, fy: number, dx = 0, dy = 0) => {
+        const r = el.getBoundingClientRect();
+        const h = hb();
+        return { x: r.left - h.left + r.width * fx + dx, y: r.top - h.top + r.height * fy + dy };
+      };
+      const mode = (m: "arrow" | "cross" | "text") => () => g.setAttribute("data-mode", m);
+      const st = { w: 0, h: 0, typed: 0, ...START };
+      const apply = () =>
+        setP({
+          size: Math.round(st.size),
+          weight: Math.round(st.weight / 10) * 10,
+          tracking: Math.round(st.tracking),
+          caret: true,
+        });
+
+      const sub = host.querySelector(".hero-sub")!;
+      const ctas = host.querySelector(".hero-ctas")!;
+      const scrubAt = (k: NumKey) => host.querySelector(`[data-scrub="${k}"]`)!;
+
+      gsap.set(sel, { width: 0, height: 0, opacity: 0 });
+      gsap.set(".hero-sub .w", { opacity: 0, y: 8 });
+      gsap.set(".hero-ctas .btn", { clipPath: "inset(0 100% 0 0)" });
+      gsap.set(g, { ...at(wrap, 0.55, 0.9), autoAlpha: 0, scale: 1 });
+      g.setAttribute("data-mode", "arrow");
+
+      const t = gsap.timeline({ delay: 0.5, onComplete: () => setUserTurn(true) });
       tl.current = t;
 
+      // 1. o cursor chega e desenha a caixa de texto
       t.add(() => log("[dev] compilando inicio.tsx…"))
+        .to(g, { autoAlpha: 1, duration: 0.25 })
+        .to(g, { x: () => at(wrap, 0, 0).x, y: () => at(wrap, 0, 0).y, duration: 0.7, ease: "power3.inOut" })
+        .add(mode("cross"))
+        .to(g, { scale: 0.86, duration: 0.08 })
+        .set(sel, { opacity: 1 })
         .to(st, {
-          lines: CODE_LINES,
+          w: () => box.current.w,
+          h: () => box.current.h,
           duration: 0.9,
-          ease: "none",
-          onUpdate: () => setLines(Math.round(st.lines)),
+          ease: "power2.inOut",
+          onUpdate: () => gsap.set(sel, { width: st.w, height: st.h }),
         })
-        .to(
-          st,
-          {
-            typed: TITLE.length,
-            duration: 1.25,
-            ease: "none",
-            onUpdate: () => setTyped(Math.round(st.typed)),
-          },
-          0.25
-        )
+        .to(g, { x: () => at(wrap, 0, 0).x + box.current.w, y: () => at(wrap, 0, 0).y + box.current.h, duration: 0.9, ease: "power2.inOut" }, "<")
+        .to(g, { scale: 1, duration: 0.08 })
         .add(() => {
-          setRaw(false);
-          flashEdit();
-          log("[css] globals.css aplicado · 4ms");
-        }, "+=0.2")
-        .from(".hero-sub .w", { opacity: 0, y: 8, stagger: 0.012, duration: 0.4, ease: "power2.out" }, "+=0.25")
-        .fromTo(
-          ".hero-ctas .btn",
-          { clipPath: "inset(0 100% 0 0)" },
-          { clipPath: "inset(0 0% 0 0)", duration: 0.55, stagger: 0.14, ease: "power3.inOut" },
-          "-=0.6"
-        )
-        .from(".hero-meta, .hero-gutter span", { opacity: 0, duration: 0.5, stagger: 0.01 }, 0.1);
+          setInserted(true);
+          log("[edit] <Title> criado em inicio.tsx");
+        })
 
-      // cursor do George
-      t.add(() => {
-        const sizeEl = host.querySelector<HTMLElement>('[data-scrub="size"]');
-        const trEl = host.querySelector<HTMLElement>('[data-scrub="tracking"]');
-        if (!sizeEl || !trEl || sizeEl.offsetParent === null) {
-          setP(TARGET);
-          return;
-        }
-        const hb = host.getBoundingClientRect();
-        const pos = (el: HTMLElement) => {
-          const r = el.getBoundingClientRect();
-          return { x: r.left - hb.left + r.width / 2, y: r.top - hb.top + r.height / 2 };
-        };
-        const a = pos(sizeEl);
-        const b = pos(trEl);
-        const apply = () =>
-          setP({
-            size: Math.round(st.size),
-            weight: Math.round(st.weight / 10) * 10,
-            tracking: Math.round(st.tracking),
-            caret: true,
-          });
-        const gt = gsap.timeline();
-        gsap.set(g, { x: hb.width * 0.62, y: hb.height * 0.95, autoAlpha: 0 });
-        gt.to(g, { autoAlpha: 1, duration: 0.25 })
-          .to(g, { x: a.x, y: a.y, duration: 0.8, ease: "power3.inOut" })
-          .to(g, { scale: 0.88, duration: 0.1 })
-          .add(() => setEditing(true))
+        // 2. clica dentro e digita no estilo padrão
+        .add(mode("text"))
+        .to(g, { x: () => at(wrap, 0, 0, 10).x, y: () => at(wrap, 0, 0, 0, 22).y, duration: 0.45, ease: "power3.inOut" })
+        .to(st, {
+          typed: TITLE.length,
+          duration: 1.4,
+          ease: "none",
+          onUpdate: () => setTyped(Math.round(st.typed)),
+        })
+
+        // 3. vai no painel e ajusta cada prop: o texto cresce até preencher a caixa
+        .add(mode("arrow"));
+
+      const edit = (k: NumKey, to: number, dur: number, dx: number) => {
+        t.to(g, { x: () => at(scrubAt(k), 0.5, 0.55).x, y: () => at(scrubAt(k), 0.5, 0.55).y, duration: 0.55, ease: "power3.inOut" })
+          .add(() => setHot(k))
+          .to(g, { scale: 0.86, duration: 0.08 })
           .to(st, {
-            size: TARGET.size,
-            weight: TARGET.weight,
-            duration: 1.1,
+            [k]: to,
+            duration: dur,
             ease: "power2.inOut",
             onUpdate: () => {
               apply();
               pushLog();
             },
           })
-          .to(g, { x: a.x + 46, duration: 1.1, ease: "power2.inOut" }, "<")
-          .to(g, { scale: 1, duration: 0.1 })
-          .to(g, { x: b.x, y: b.y, duration: 0.5, ease: "power3.inOut" })
-          .to(g, { scale: 0.88, duration: 0.1 })
-          .to(st, {
-            tracking: TARGET.tracking,
-            duration: 0.6,
-            ease: "power2.inOut",
-            onUpdate: () => {
-              apply();
-              pushLog();
-            },
+          .to(g, { x: `+=${dx}`, duration: dur, ease: "power2.inOut" }, "<")
+          .to(g, { scale: 1, duration: 0.08 })
+          .add(() => setHot(null));
+      };
+      edit("size", TARGET.size, 1.2, 60);
+      edit("weight", TARGET.weight, 0.6, 30);
+      edit("tracking", TARGET.tracking, 0.5, -24);
+      t.add(() => log("[css] globals.css aplicado · 4ms"));
+
+      // 4. desenha a caixa do parágrafo e escreve o texto
+      const drawBox = (el: Element) => {
+        t.add(mode("cross"))
+          .to(g, { x: () => at(el, 0, 0).x, y: () => at(el, 0, 0).y, duration: 0.55, ease: "power3.inOut" })
+          .set(draw, {
+            left: () => at(el, 0, 0).x,
+            top: () => at(el, 0, 0).y,
+            width: 0,
+            height: 0,
+            autoAlpha: 1,
           })
-          .to(g, { x: b.x - 26, duration: 0.6, ease: "power2.inOut" }, "<")
-          .to(g, { scale: 1, duration: 0.1 })
-          .add(() => setEditing(false))
-          .to(g, { x: b.x + 70, y: b.y + 150, duration: 0.8, ease: "power3.inOut" })
-          .to(g, { autoAlpha: 0, duration: 0.4 }, "+=1");
-        t.add(gt, ">");
-      }, "-=0.4");
+          .to(draw, {
+            width: () => el.getBoundingClientRect().width,
+            height: () => el.getBoundingClientRect().height,
+            duration: 0.5,
+            ease: "power2.inOut",
+          })
+          .to(g, { x: () => at(el, 1, 1).x, y: () => at(el, 1, 1).y, duration: 0.5, ease: "power2.inOut" }, "<");
+      };
+      drawBox(sub);
+      t.to(".hero-sub .w", { opacity: 1, y: 0, stagger: 0.012, duration: 0.35, ease: "power2.out" })
+        .to(draw, { autoAlpha: 0, duration: 0.25 }, "<0.2");
+
+      // 5. desenha os botões
+      drawBox(ctas);
+      t.to(".hero-ctas .btn", { clipPath: "inset(0 0% 0 0)", duration: 0.5, stagger: 0.12, ease: "power3.inOut" })
+        .to(draw, { autoAlpha: 0, duration: 0.25 }, "<0.2")
+
+        // 6. puxa a âncora da caixa do título pra mostrar que dá pra redimensionar
+        .add(() => setIntro(false))
+        .add(mode("arrow"))
+        .to(g, { x: () => at(sel, 1, 1).x, y: () => at(sel, 1, 1).y, duration: 0.6, ease: "power3.inOut" })
+        .to(g, { scale: 0.86, duration: 0.08 })
+        .to(st, { size: 78, duration: 0.55, ease: "power2.inOut", onUpdate: apply })
+        .to(g, { x: "-=90", y: "-=60", duration: 0.55, ease: "power2.inOut" }, "<")
+        .to(st, { size: TARGET.size, duration: 0.55, ease: "power2.inOut", onUpdate: apply })
+        .to(g, { x: "+=90", y: "+=60", duration: 0.55, ease: "power2.inOut" }, "<")
+        .to(g, { scale: 1, duration: 0.08 })
+        .to(g, { x: "+=110", y: "+=120", duration: 0.7, ease: "power3.inOut" })
+        .to(g, { autoAlpha: 0, duration: 0.35 }, "+=0.6");
     };
 
     if (window.__ocReady) run();
     else window.addEventListener("overcode:ready", run, { once: true });
+    const onResize = () => measure();
+    window.addEventListener("resize", onResize);
     return () => {
       window.removeEventListener("overcode:ready", run);
+      window.removeEventListener("resize", onResize);
       tl.current?.kill();
     };
-  }, [log, pushLog, flashEdit]);
+  }, [log, pushLog, measure]);
 
-  const titleStyle = raw
-    ? undefined
-    : ({
-        fontSize: `clamp(2.5rem, ${(p.size / 1440) * 100}vw, ${p.size * 1.12}px)`,
-        fontWeight: p.weight,
-        letterSpacing: `${p.tracking / 100}em`,
-      } as const);
+  // Depois da abertura, a seleção acompanha o título (ignora a primeira renderização)
+  const introSeen = useRef(false);
+  useEffect(() => {
+    if (intro) {
+      introSeen.current = true;
+      return;
+    }
+    if (!introSeen.current || !selRef.current) return;
+    gsap.set(selRef.current, { clearProps: "width,height,opacity" });
+  }, [intro]);
+
+  // ───────── âncoras arrastáveis ─────────
+  const anchorDrag = useRef<{ a: Anchor; x: number; y: number; w: number; h: number; size: number } | null>(null);
+  const onAnchorDown = (a: Anchor) => (e: React.PointerEvent) => {
+    e.preventDefault();
+    grab();
+    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    const r = selRef.current!.getBoundingClientRect();
+    anchorDrag.current = { a, x: e.clientX, y: e.clientY, w: r.width, h: r.height, size: p.size };
+    document.documentElement.classList.add("is-scrubbing");
+  };
+  const onAnchorMove = (e: React.PointerEvent) => {
+    const d = anchorDrag.current;
+    if (!d) return;
+    const dx = e.clientX - d.x;
+    const dy = e.clientY - d.y;
+    const sx = d.a.includes("l") ? -dx : d.a.includes("r") ? dx : 0;
+    const sy = d.a.includes("t") ? -dy : d.a.includes("b") ? dy : 0;
+    const ratio = sx && sy ? Math.max((d.w + sx) / d.w, (d.h + sy) / d.h) : sx ? (d.w + sx) / d.w : (d.h + sy) / d.h;
+    change("size", clamp(d.size * ratio, "size"));
+  };
+  const onAnchorUp = () => {
+    anchorDrag.current = null;
+    document.documentElement.classList.remove("is-scrubbing");
+  };
+
+  const titleStyle = {
+    fontSize: fontSizeFor(p.size),
+    fontWeight: p.weight,
+    letterSpacing: `${p.tracking / 100}em`,
+  } as const;
+  const targetStyle = {
+    fontSize: fontSizeFor(TARGET.size),
+    fontWeight: TARGET.weight,
+    letterSpacing: `${TARGET.tracking / 100}em`,
+  } as const;
 
   const chars = TITLE.split("");
+  const childText = TITLE.slice(0, typed);
 
   const code: React.ReactNode[] = [
     <>
@@ -297,19 +401,19 @@ export default function Hero() {
     <>
       {"      "}
       <span className="pr">size</span>={"{"}
-      <Scrub k="size" value={p.size} onChange={change} onGrab={grab} />
+      <Scrub k="size" value={p.size} onChange={change} onGrab={grab} hot={hot === "size"} />
       {"}"}
     </>,
     <>
       {"      "}
       <span className="pr">weight</span>={"{"}
-      <Scrub k="weight" value={p.weight} onChange={change} onGrab={grab} />
+      <Scrub k="weight" value={p.weight} onChange={change} onGrab={grab} hot={hot === "weight"} />
       {"}"}
     </>,
     <>
       {"      "}
       <span className="pr">tracking</span>={"{"}
-      <Scrub k="tracking" value={p.tracking} onChange={change} onGrab={grab} />
+      <Scrub k="tracking" value={p.tracking} onChange={change} onGrab={grab} hot={hot === "tracking"} />
       {"}"}
     </>,
     <>
@@ -330,7 +434,10 @@ export default function Hero() {
     <>{"    "}&gt;</>,
     <>
       {"      "}
-      <span className="str">Software sob medida…</span>
+      <span className="str">
+        {childText.length > 22 ? childText.slice(0, 22) + "…" : childText}
+        {typed < TITLE.length && <span className="code-caret" />}
+      </span>
     </>,
     <>
       {"    "}&lt;/<span className="fn">Title</span>&gt;
@@ -338,6 +445,8 @@ export default function Hero() {
     <>{"  "})</>,
     <>{"}"}</>,
   ];
+  // linhas 3–10 (o bloco <Title>) só aparecem depois que a caixa é desenhada
+  const isTitleLine = (i: number) => i >= 2 && i <= 9;
 
   return (
     <section id="inicio" ref={root} className={`hero ${ready ? "is-ready" : ""}`} data-inspect="section#inicio">
@@ -354,18 +463,24 @@ export default function Hero() {
 
       <div className="hero-meta mono">
         <span>
-          overcode · <span className="muted">time de devs · {4} contributors</span>
+          overcode · <span className="muted">time de devs · 4 contributors</span>
         </span>
         <span className="muted sb-hide-sm">{site.coords}</span>
       </div>
 
       <div className="hero-grid">
         <div className="hero-main">
-          <div className={`hero-title-wrap ${editing ? "is-editing" : ""}`}>
-            <span className="hero-dims mono" aria-hidden>
-              h1.title <b>{dims}</b>
-            </span>
-            <h1 ref={titleRef} className={`hero-title ${raw ? "is-raw" : ""}`} style={titleStyle} aria-label={TITLE}>
+          {/* medidor invisível: tamanho do título com o estilo final */}
+          <h1 ref={measureRef} className="hero-title hero-measure" style={targetStyle} aria-hidden>
+            {TITLE}
+          </h1>
+
+          <div
+            ref={wrapRef}
+            className={`hero-title-wrap ${intro ? "is-intro" : ""}`}
+            style={intro ? { width: box.current.w || undefined, height: box.current.h || undefined } : undefined}
+          >
+            <h1 className="hero-title" style={titleStyle} aria-label={TITLE}>
               <span aria-hidden>
                 {chars.map((c, i) => (
                   <span key={i} className={`${i >= T1.length ? "accent" : ""} ${i < typed ? "" : "tc-off"}`}>
@@ -375,6 +490,39 @@ export default function Hero() {
               </span>
               {p.caret && <span className="caret" aria-hidden />}
             </h1>
+
+            {/* seleção estilo editor: borda, 8 âncoras e medidas */}
+            <div ref={selRef} className="sel" aria-hidden>
+              <span className="sel-tag mono">{dims}</span>
+              {ANCHORS.map((a) => (
+                <i
+                  key={a}
+                  className={`sel-a sel-a--${a}`}
+                  onPointerDown={onAnchorDown(a)}
+                  onPointerMove={onAnchorMove}
+                  onPointerUp={onAnchorUp}
+                  onPointerCancel={onAnchorUp}
+                />
+              ))}
+              <span className="sel-foot mono">
+                <span>{pos}</span>
+                <span>
+                  sora · {p.weight} · {p.size}px
+                  {edited && (
+                    <button
+                      className="sel-reset"
+                      onClick={() => {
+                        setP(TARGET);
+                        setEdited(false);
+                        pushLog();
+                      }}
+                    >
+                      ↺ redefinir
+                    </button>
+                  )}
+                </span>
+              </span>
+            </div>
           </div>
 
           <div className="hero-bottom">
@@ -417,7 +565,7 @@ export default function Hero() {
         <aside className="hero-panel" aria-label="Editor das propriedades do título">
           <div className="panel-tabs mono">
             <span className="panel-tab is-active">inicio.tsx</span>
-            <span className={`panel-tab ${raw ? "" : "is-loaded"}`}>globals.css</span>
+            <span className={`panel-tab ${inserted ? "is-loaded" : ""}`}>globals.css</span>
             <span className="panel-dots" aria-hidden>
               <i />
               <i />
@@ -427,7 +575,10 @@ export default function Hero() {
           <pre className="code mono">
             <code>
               {code.map((c, i) => (
-                <span key={i} className={`cl-line ${i < lines ? "" : "is-off"}`}>
+                <span
+                  key={i}
+                  className={`cl-line ${isTitleLine(i) && !inserted ? "is-off" : ""} ${isTitleLine(i) && inserted ? "is-new" : ""}`}
+                >
                   <span className="ln">{i + 1}</span>
                   {c}
                   {"\n"}
@@ -436,7 +587,7 @@ export default function Hero() {
             </code>
           </pre>
           <div className={`panel-hint mono ${userTurn ? "is-on" : ""}`}>
-            <span className="accent-ink">sua vez:</span> arraste os números ↔
+            <span className="accent-ink">sua vez:</span> arraste as âncoras ou os números
             <span className="muted"> · setas também funcionam</span>
           </div>
           <div className="console mono" aria-live="polite">
@@ -445,13 +596,22 @@ export default function Hero() {
             ))}
           </div>
         </aside>
+      </div>
 
-        <div ref={ghost} className="ghost" aria-hidden>
-          <svg width="16" height="18" viewBox="0 0 16 18">
-            <path d="M1 1 L1 15 L5 11 L8 17 L10.5 16 L7.6 10 L13 10 Z" fill="currentColor" stroke="#05060d" />
-          </svg>
-          <span className="ghost-tag mono">george</span>
-        </div>
+      {/* caixa que o cursor "desenha" sobre o parágrafo e os botões */}
+      <div ref={drawRef} className="draw-box" aria-hidden />
+
+      <div ref={ghost} className="ghost" data-mode="arrow" aria-hidden>
+        <svg className="ghost-arrow" width="16" height="18" viewBox="0 0 16 18">
+          <path d="M1 1 L1 15 L5 11 L8 17 L10.5 16 L7.6 10 L13 10 Z" fill="currentColor" stroke="#05060d" />
+        </svg>
+        <svg className="ghost-cross" width="20" height="20" viewBox="0 0 20 20">
+          <path d="M10 1 V19 M1 10 H19" stroke="currentColor" strokeWidth="1.5" />
+        </svg>
+        <svg className="ghost-text" width="12" height="20" viewBox="0 0 12 20">
+          <path d="M2 1 H10 M6 1 V19 M2 19 H10" stroke="currentColor" strokeWidth="1.6" fill="none" />
+        </svg>
+        <span className="ghost-tag mono">george</span>
       </div>
     </section>
   );

@@ -29,6 +29,7 @@ export default function Home() {
           file="limite.tsx"
           small="Template cabe em qualquer negócio."
           big={["O seu não cabe", "em template."]}
+          hl="template."
           cta="iniciar projeto"
         />
         <Manifesto />
@@ -36,14 +37,6 @@ export default function Home() {
         <Projects />
         <Stats />
         <Team />
-        <Interlude
-          id="intro-2"
-          n="→"
-          file="build.log"
-          small="Seu concorrente já está no ar."
-          big={["E o seu projeto,", "ainda em build?"]}
-          cta="começar agora"
-        />
         <Contact />
       </main>
       <Footer />

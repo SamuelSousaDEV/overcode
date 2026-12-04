@@ -17,7 +17,7 @@ const RIGHT = [
 ];
 
 // Seções claras: a "notch" da navbar inverte de cor sobre elas
-const LIGHT = ["manifesto", "projetos", "intro-1", "intro-2"];
+const LIGHT = ["manifesto", "projetos", "intro-1"];
 
 function useClock() {
   const [t, setT] = useState("--:--:--");
