@@ -182,6 +182,12 @@ export function Cursor() {
       c.classList.add("is-hidden");
       target = null;
     };
+    let inset = 12;
+    const readInset = () => {
+      inset = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--inset")) || 12;
+    };
+    readInset();
+    addEventListener("resize", readInset);
     const loop = () => {
       cx += (x - cx) * 0.4;
       cy += (y - cy) * 0.4;
@@ -193,12 +199,22 @@ export function Cursor() {
         th = 0,
         to = 0;
       if (target && target.isConnected) {
-        const r = target.getBoundingClientRect();
+        // [data-snap-box] deixa a moldura abraçar a forma inteira (ex.: a aba do CTA com a quina)
+        const r = (target.closest<HTMLElement>("[data-snap-box]") ?? target).getBoundingClientRect();
         const pad = 6;
-        tx = r.left - pad;
-        ty = r.top - pad;
-        tw = r.width + pad * 2;
-        th = r.height + pad * 2;
+        // nunca passa da moldura do site: encosta por dentro quando o alvo está na borda
+        const minX = inset + 1,
+          minY = inset + 1,
+          maxX = innerWidth - inset - 1,
+          maxY = innerHeight - inset - 1;
+        const x0 = Math.max(minX, r.left - pad),
+          y0 = Math.max(minY, r.top - pad),
+          x1 = Math.min(maxX, r.right + pad),
+          y1 = Math.min(maxY, r.bottom + pad);
+        tx = x0;
+        ty = y0;
+        tw = Math.max(0, x1 - x0);
+        th = Math.max(0, y1 - y0);
         to = 1;
       } else if (target) {
         target = null;
@@ -223,6 +239,7 @@ export function Cursor() {
     return () => {
       cancelAnimationFrame(raf);
       removeEventListener("pointermove", move);
+      removeEventListener("resize", readInset);
       removeEventListener("pointerdown", down);
       removeEventListener("pointerup", up);
       document.documentElement.removeEventListener("pointerleave", leave);

@@ -248,7 +248,7 @@ export default function Nav() {
         <i className="nb-corner nb-corner--r" aria-hidden />
       </nav>
 
-      <div className="nb-side">
+      <div className="nb-side" data-snap-box>
         <i className="nb-side-corner" aria-hidden />
         <a
           href="#contato"
